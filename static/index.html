@@ -1,0 +1,314 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meter Activity Assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Space+Mono:wght@400;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.5/purify.min.js"></script>
+<style>
+  :root {
+    --bg: #10233a;
+    --panel: #17324f;
+    --panel-2: #1d3c5e;
+    --line: rgba(200, 224, 240, 0.22);
+    --line-soft: rgba(200, 224, 240, 0.10);
+    --cyan: #7fd8e8;
+    --amber: #ffb347;
+    --red: #ff6b5b;
+    --text: #eef6fb;
+    --muted: #8fabc4;
+    --font-display: 'Oswald', sans-serif;
+    --font-mono: 'Space Mono', monospace;
+    --font-body: 'IBM Plex Sans', sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background:
+      repeating-linear-gradient(0deg, var(--line-soft) 0 1px, transparent 1px 28px),
+      repeating-linear-gradient(90deg, var(--line-soft) 0 1px, transparent 1px 28px),
+      var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    min-height: 100vh;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 24px 20px 60px; }
+
+  header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand .bolt { font-size: 22px; color: var(--amber); }
+  h1 { font-family: var(--font-display); font-weight: 600; font-size: 20px; letter-spacing: 0.04em; margin: 0; text-transform: uppercase; }
+  .nameplate { font-family: var(--font-mono); font-size: 11px; color: var(--muted); letter-spacing: 0.05em; }
+  .controls { display: flex; align-items: center; gap: 10px; }
+  select {
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--line);
+    font-family: var(--font-mono); font-size: 13px; padding: 7px 10px; border-radius: 3px;
+  }
+  select:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+  .live { display: flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+  .live .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 0 3px rgba(127,216,232,0.18); }
+
+  .card {
+    position: relative;
+    background: var(--panel);
+    border: 1px dashed var(--line);
+    border-radius: 3px;
+    padding: 18px;
+  }
+  .card > .corner { position: absolute; width: 10px; height: 10px; }
+  .corner.tl { top: -1px; left: -1px; border-top: 2px solid var(--cyan); border-left: 2px solid var(--cyan); }
+  .corner.tr { top: -1px; right: -1px; border-top: 2px solid var(--cyan); border-right: 2px solid var(--cyan); }
+  .corner.bl { bottom: -1px; left: -1px; border-bottom: 2px solid var(--cyan); border-left: 2px solid var(--cyan); }
+  .corner.br { bottom: -1px; right: -1px; border-bottom: 2px solid var(--cyan); border-right: 2px solid var(--cyan); }
+
+  .label { font-family: var(--font-display); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin: 0 0 12px; }
+
+  .grid { display: grid; grid-template-columns: 1.1fr 1fr 1.2fr; gap: 14px; margin-bottom: 14px; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+
+  .gauge-card { display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .gauge { width: 148px; height: 148px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    background: conic-gradient(var(--cyan) calc(var(--pct, 0) * 1%), rgba(255,255,255,0.08) 0);
+    transition: background 0.6s ease; }
+  .gauge-inner { width: 112px; height: 112px; border-radius: 50%; background: var(--panel); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .gauge-num { font-family: var(--font-mono); font-weight: 700; font-size: 22px; line-height: 1.1; }
+  .gauge-unit { font-family: var(--font-mono); font-size: 10px; color: var(--muted); letter-spacing: 0.06em; }
+  .gauge-sub { font-family: var(--font-mono); font-size: 11px; color: var(--muted); margin-top: 10px; }
+
+  .ev-icon { color: var(--amber); margin-bottom: 6px; }
+  .stat-row { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--line-soft); font-family: var(--font-mono); font-size: 13px; }
+  .stat-row:last-child { border-bottom: none; }
+  .stat-row .k { color: var(--muted); font-family: var(--font-body); font-size: 12px; }
+  .stat-row .v { color: var(--amber); font-weight: 700; }
+
+  .anom-row { display: flex; align-items: baseline; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line-soft); font-family: var(--font-mono); font-size: 12px; }
+  .anom-row:last-child { border-bottom: none; }
+  .anom-dot { width: 8px; height: 8px; flex-shrink: 0; transform: translateY(3px); }
+  .anom-dot.spike { background: var(--red); }
+  .anom-dot.low { background: var(--muted); }
+  .anom-empty { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+
+  .profile-card { margin-bottom: 14px; }
+  .bars { display: flex; align-items: flex-end; gap: 3px; height: 90px; }
+  .bar { flex: 1; background: var(--cyan); opacity: 0.85; border-radius: 1px 1px 0 0; min-height: 2px; }
+  .bars-axis { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 10px; color: var(--muted); margin-top: 6px; }
+
+  .console-card { padding: 0; overflow: hidden; }
+  .console-head { padding: 12px 18px; border-bottom: 1px dashed var(--line); font-family: var(--font-display); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+  #chat { padding: 16px 18px; height: 340px; overflow-y: auto; }
+  .msg { margin: 0 0 14px; display: flex; gap: 8px; font-size: 14px; line-height: 1.6; }
+  .msg .tag { font-family: var(--font-mono); font-size: 11px; padding-top: 2px; flex-shrink: 0; width: 46px; }
+  .msg.human .tag { color: var(--cyan); }
+  .msg.ai .tag { color: var(--amber); }
+  .msg .content { flex: 1; }
+  .msg.human .content { color: var(--text); }
+  .msg .content p { margin: 0 0 8px; }
+  .msg .content p:last-child { margin-bottom: 0; }
+  .msg .content ul, .msg .content ol { margin: 4px 0 8px; padding-left: 20px; }
+  .msg .content strong { color: var(--amber); }
+  .msg .content code { background: rgba(255,255,255,0.08); padding: 1px 4px; border-radius: 3px; font-family: var(--font-mono); font-size: 12px; }
+  form { display: flex; gap: 8px; padding: 14px 18px; border-top: 1px dashed var(--line); background: var(--panel-2); }
+  input[type=text] { flex: 1; padding: 10px 12px; border-radius: 3px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font-family: var(--font-body); font-size: 14px; }
+  input[type=text]::placeholder { color: var(--muted); }
+  button { padding: 10px 18px; border: none; border-radius: 3px; background: var(--cyan); color: #0a1b2c; font-family: var(--font-display); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; font-size: 12px; cursor: pointer; }
+  button:hover { background: #9ee4f0; }
+  .hint { font-family: var(--font-mono); font-size: 11px; color: var(--muted); margin: -6px 0 16px; }
+
+  @media (prefers-reduced-motion: reduce) { .gauge { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <span class="bolt">&#9889;</span>
+      <div>
+        <h1>Meter activity assistant</h1>
+        <div class="nameplate">GENAI-METER &middot; MODEL SM-4400</div>
+      </div>
+    </div>
+    <div class="controls">
+      <span class="live"><span class="dot"></span>data loaded</span>
+      <select id="userSelect"></select>
+    </div>
+  </header>
+
+  <div class="hint">Try: "how much EV charging did user_1 do in May?" or "why was user_2's bill high in June?"</div>
+
+  <div class="grid">
+    <div class="card gauge-card">
+      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <div class="label">Daily usage vs peak</div>
+      <div class="gauge" id="gauge" style="--pct:0">
+        <div class="gauge-inner">
+          <div class="gauge-num" id="gaugeNum">--</div>
+          <div class="gauge-unit">kWh / day avg</div>
+        </div>
+      </div>
+      <div class="gauge-sub" id="gaugeSub">loading...</div>
+    </div>
+
+    <div class="card">
+      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <div class="label">EV charging</div>
+      <svg class="ev-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M7 4h6v6H7z"/><path d="M13 7h2l2 2v4h-2"/><circle cx="9" cy="16" r="2"/><circle cx="17" cy="16" r="2"/><path d="M7 14h4"/></svg>
+      <div class="stat-row"><span class="k">Sessions</span><span class="v" id="evSessions">--</span></div>
+      <div class="stat-row"><span class="k">Total energy</span><span class="v" id="evKwh">--</span></div>
+      <div class="stat-row"><span class="k">Est. cost</span><span class="v" id="evCost">--</span></div>
+    </div>
+
+    <div class="card">
+      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <div class="label">Flagged days</div>
+      <div id="anomList"><div class="anom-empty">loading...</div></div>
+    </div>
+  </div>
+
+  <div class="card profile-card">
+    <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+    <div class="label">Learned hourly profile (avg kWh per 15-min slot)</div>
+    <div class="bars" id="bars"></div>
+    <div class="bars-axis"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>23:45</span></div>
+  </div>
+
+  <div class="card console-card">
+    <div class="console-head">Assistant &mdash; live query</div>
+    <div id="chat"></div>
+    <form id="form">
+      <input type="text" id="input" placeholder="Ask about usage, EV charging, anomalies..." autocomplete="off" />
+      <button type="submit">Send</button>
+    </form>
+  </div>
+
+</div>
+
+<script>
+const chatEl = document.getElementById('chat');
+const form = document.getElementById('form');
+const input = document.getElementById('input');
+const userSelect = document.getElementById('userSelect');
+let history = [];
+let currentUser = null;
+
+function renderMarkdown(text) {
+  return DOMPurify.sanitize(marked.parse(text, { breaks: true }));
+}
+
+function addMsg(role, text) {
+  const wrap = document.createElement('div');
+  wrap.className = 'msg ' + (role === 'human' ? 'human' : 'ai');
+  const tag = document.createElement('div');
+  tag.className = 'tag';
+  tag.textContent = role === 'human' ? '> you' : 'sys';
+  const content = document.createElement('div');
+  content.className = 'content';
+  if (role === 'human') { content.textContent = text; } else { content.innerHTML = renderMarkdown(text); }
+  wrap.appendChild(tag); wrap.appendChild(content);
+  chatEl.appendChild(wrap);
+  chatEl.scrollTop = chatEl.scrollHeight;
+  return content;
+}
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const message = input.value.trim();
+  if (!message) return;
+  addMsg('human', message);
+  input.value = '';
+  const bubble = addMsg('ai', '...');
+  try {
+    const res = await fetch('/api/chat', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message, history }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'Request failed');
+    bubble.innerHTML = renderMarkdown(data.reply);
+    chatEl.scrollTop = chatEl.scrollHeight;
+    history.push({ role: 'human', content: message });
+    history.push({ role: 'ai', content: data.reply });
+  } catch (err) {
+    bubble.textContent = 'Error: ' + err.message;
+  }
+});
+
+function fmt(n, decimals=1) { return Number(n).toFixed(decimals); }
+
+async function loadDashboard(userId) {
+  const res = await fetch('/api/insights/' + encodeURIComponent(userId));
+  const data = await res.json();
+  if (!res.ok) { return; }
+
+  const { usage_summary, baseline_profile, anomalies, ev_activity } = data;
+
+  const pct = usage_summary.peak_day_kwh
+    ? Math.min(100, Math.round((usage_summary.avg_daily_kwh / usage_summary.peak_day_kwh) * 100))
+    : 0;
+  document.getElementById('gauge').style.setProperty('--pct', pct);
+  document.getElementById('gaugeNum').textContent = fmt(usage_summary.avg_daily_kwh);
+  document.getElementById('gaugeSub').textContent =
+    'peak day ' + fmt(usage_summary.peak_day_kwh) + ' kWh on ' + usage_summary.peak_day;
+
+  document.getElementById('evSessions').textContent = ev_activity.num_sessions;
+  document.getElementById('evKwh').textContent = fmt(ev_activity.total_ev_kwh) + ' kWh';
+  document.getElementById('evCost').textContent = '$' + fmt(ev_activity.total_ev_cost_usd, 2);
+
+  const anomList = document.getElementById('anomList');
+  anomList.innerHTML = '';
+  if (!anomalies.anomalies || anomalies.anomalies.length === 0) {
+    anomList.innerHTML = '<div class="anom-empty">No anomalies detected</div>';
+  } else {
+    anomalies.anomalies.slice(0, 5).forEach(a => {
+      const row = document.createElement('div');
+      row.className = 'anom-row';
+      const dot = document.createElement('span');
+      dot.className = 'anom-dot ' + (a.direction === 'spike' ? 'spike' : 'low');
+      row.appendChild(dot);
+      const text = document.createElement('span');
+      text.textContent = a.date + ' \u00b7 ' + fmt(a.total_kwh) + ' kWh \u00b7 z=' + fmt(a.z_score, 2);
+      row.appendChild(text);
+      anomList.appendChild(row);
+    });
+  }
+
+  const bars = document.getElementById('bars');
+  bars.innerHTML = '';
+  const profile = baseline_profile.avg_hourly_kwh_profile;
+  const maxVal = Math.max(...Object.values(profile));
+  for (let h = 0; h < 24; h++) {
+    const val = profile[h] || 0;
+    const bar = document.createElement('div');
+    bar.className = 'bar';
+    bar.style.height = (maxVal ? (val / maxVal) * 100 : 0) + '%';
+    bar.title = h + ':00 \u2014 ' + fmt(val, 3) + ' kWh avg';
+    bars.appendChild(bar);
+  }
+}
+
+async function init() {
+  const res = await fetch('/api/users');
+  const data = await res.json();
+  userSelect.innerHTML = '';
+  data.users.forEach(u => {
+    const opt = document.createElement('option');
+    opt.value = u; opt.textContent = u;
+    userSelect.appendChild(opt);
+  });
+  currentUser = data.users[0];
+  userSelect.value = currentUser;
+  await loadDashboard(currentUser);
+}
+
+userSelect.addEventListener('change', () => {
+  currentUser = userSelect.value;
+  loadDashboard(currentUser);
+});
+
+init();
+</script>
+</body>
+</html>

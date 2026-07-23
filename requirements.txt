@@ -1,0 +1,7 @@
+fastapi
+uvicorn[standard]
+pandas
+pydantic
+langchain
+langchain-core
+langchain-anthropic
