@@ -1,7 +1,9 @@
-fastapi
+﻿fastapi
 uvicorn[standard]
 pandas
 pydantic
+python-dotenv
 langchain
 langchain-core
-langchain-anthropic
+langgraph
+langchain-google-genai
